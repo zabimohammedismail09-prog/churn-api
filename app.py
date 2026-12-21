@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 app = FastAPI(title="Churn Prediction API")
-model = joblib.load("models/model.pkl")
+model = joblib.load("model.pkl")
 
 YesNo = Literal["Yes", "No"]
 Net = Literal["Yes", "No", "No internet service"]
