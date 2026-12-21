@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Literal
 
 import joblib
@@ -5,8 +6,13 @@ import pandas as pd
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-app = FastAPI(title="Churn Prediction API")
-model = joblib.load("model.pkl")
+app = FastAPI(title="Telecom Customer Churn Prediction API", version="1.0.0")
+
+BASE = Path(__file__).parent
+MODEL_PATH = BASE / "models" / "model.pkl"
+if not MODEL_PATH.exists():
+    MODEL_PATH = BASE / "model.pkl"
+model = joblib.load(MODEL_PATH)
 
 YesNo = Literal["Yes", "No"]
 Net = Literal["Yes", "No", "No internet service"]
@@ -36,13 +42,24 @@ class Customer(BaseModel):
     TotalCharges: float = 170.0
 
 
-@app.post("/predict")
+class Prediction(BaseModel):
+    churn: str
+    risk: str
+    probability: str
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.post("/predict", response_model=Prediction)
 def predict(customer: Customer):
     data = pd.DataFrame([customer.model_dump()])
     score = float(model.predict_proba(data)[0][1])
     risk = "High" if score >= 0.7 else "Medium" if score >= 0.4 else "Low"
-    return {
-        "churn": "Yes" if score >= 0.5 else "No",
-        "risk": f"{risk} Risk",
-        "probability": f"{score:.0%}",
-    }
+    return Prediction(
+        churn="Yes" if score >= 0.5 else "No",
+        risk=f"{risk} Risk",
+        probability=f"{score:.0%}",
+    )
