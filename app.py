@@ -4,6 +4,7 @@ from typing import Literal
 import joblib
 import pandas as pd
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 app = FastAPI(title="Telecom Customer Churn Prediction API", version="1.0.0")
@@ -47,7 +48,10 @@ class Prediction(BaseModel):
     risk: str
     probability: str
 
-
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse("/docs")
+    
 @app.get("/health")
 def health():
     return {"status": "ok"}
